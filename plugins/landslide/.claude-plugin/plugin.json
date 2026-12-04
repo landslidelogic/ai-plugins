@@ -1,6 +1,6 @@
 {
   "name": "landslide",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Landslide Logic in Claude: the LL CRM connector with house workflows for invoicing, logging calls, call prep, a Monday week-ahead brief, month-end review and filling timesheets (safe to run on a schedule), plus branded Word and PDF exports of Claude Docs with a cover page.",
   "author": { "name": "Landslide Logic", "url": "https://landslidelogic.com" },
   "homepage": "https://github.com/landslidelogic/ai-plugins",

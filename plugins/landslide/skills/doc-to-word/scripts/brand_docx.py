@@ -231,7 +231,7 @@ def para(content, before=0, after=0, line=None, jc=None, bdr="", ind=""):
         "<w:pBdr>%s</w:pBdr>" % bdr if bdr else "", sp, ind, '<w:jc w:val="%s"/>' % jc if jc else "", content)
 
 
-def picture(rid, pid, cx, cy, name, anchor=None):
+def picture(rid, pid, cx, cy, name, anchor=None, z=1, behind=True):
     graphic = (
         '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
         '<pic:pic><pic:nvPicPr><pic:cNvPr id="%d" name="%s"/><pic:cNvPicPr/></pic:nvPicPr>'
@@ -241,13 +241,13 @@ def picture(rid, pid, cx, cy, name, anchor=None):
     ) % (pid, name, rid, cx, cy)
     if anchor:
         x, y = anchor
-        d = ('<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="1" '
-             'behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/>'
+        d = ('<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="%d" '
+             'behindDoc="%d" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/>'
              '<wp:positionH relativeFrom="page"><wp:posOffset>%d</wp:posOffset></wp:positionH>'
              '<wp:positionV relativeFrom="page"><wp:posOffset>%d</wp:posOffset></wp:positionV>'
              '<wp:extent cx="%d" cy="%d"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/>'
              '<wp:docPr id="%d" name="%s"/><wp:cNvGraphicFramePr/>%s</wp:anchor>'
-             ) % (x, y, cx, cy, pid, name, graphic)
+             ) % (z, 1 if behind else 0, x, y, cx, cy, pid, name, graphic)
     else:
         d = ('<wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="%d" cy="%d"/>'
              '<wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="%d" name="%s"/>'
@@ -299,10 +299,10 @@ STYLES = {
     "Normal": '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>',
     "Heading1": pstyle("Heading1", "heading 1",
                        '<w:keepNext/><w:spacing w:before="0" w:after="200" w:line="228" w:lineRule="auto"/><w:outlineLvl w:val="0"/>',
-                       fonts(SERIF) + '<w:b/><w:bCs/><w:color w:val="%s"/><w:spacing w:val="-10"/>%s' % (INK, sz(26))),
+                       fonts(SERIF) + '<w:b/><w:bCs/><w:color w:val="%s"/><w:spacing w:val="-13"/>%s' % (INK, sz(26))),
     "Heading2": pstyle("Heading2", "heading 2",
                        '<w:keepNext/><w:keepLines/><w:spacing w:before="440" w:after="140" w:line="240" w:lineRule="auto"/><w:outlineLvl w:val="1"/>',
-                       fonts(SERIF) + '<w:b/><w:bCs/><w:color w:val="%s"/><w:spacing w:val="-6"/>%s' % (INK, sz(18))),
+                       fonts(SERIF) + '<w:b/><w:bCs/><w:color w:val="%s"/><w:spacing w:val="-9"/>%s' % (INK, sz(18))),
     "Heading3": pstyle("Heading3", "heading 3",
                        '<w:keepNext/><w:keepLines/><w:spacing w:before="280" w:after="80"/><w:outlineLvl w:val="2"/>',
                        fonts(SANS) + '<w:b/><w:bCs/><w:caps/><w:color w:val="%s"/><w:spacing w:val="16"/>%s' % (ORANGE_DARK, sz(9))),
@@ -314,7 +314,7 @@ STYLES = {
     "Heading6": pstyle("Heading6", "heading 6", '<w:keepNext/><w:spacing w:before="200" w:after="40"/><w:outlineLvl w:val="5"/>',
                        '<w:i/><w:iCs/>' + sz(10)),
     "Title": pstyle("Title", "Title", '<w:spacing w:before="0" w:after="200" w:line="228" w:lineRule="auto"/>',
-                    fonts(SERIF) + '<w:b/><w:bCs/><w:color w:val="%s"/>%s' % (INK, sz(34))),
+                    fonts(SERIF) + '<w:b/><w:bCs/><w:color w:val="%s"/><w:spacing w:val="-17"/>%s' % (INK, sz(34))),
     "Subtitle": pstyle("Subtitle", "Subtitle", '<w:spacing w:before="0" w:after="200"/>',
                        '<w:color w:val="%s"/>%s' % (BODY, sz(13))),
     "Quote": pstyle("Quote", "Quote",
@@ -342,7 +342,7 @@ STYLES = {
                   ) % (BORDER, BORDER, HAIR),
 }
 DOC_DEFAULTS = ('<w:docDefaults><w:rPrDefault><w:rPr>%s<w:color w:val="%s"/>%s<w:lang w:val="en-US"/></w:rPr></w:rPrDefault>'
-                '<w:pPrDefault><w:pPr><w:spacing w:before="0" w:after="130" w:line="288" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>'
+                '<w:pPrDefault><w:pPr><w:spacing w:before="0" w:after="140" w:line="322" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>'
                 ) % (fonts(SANS), INK, sz(10))
 
 
@@ -512,21 +512,19 @@ def build_cover(c, rid_logo, rid_rule):
     # logo row
     logo_h = int(0.34 * 914400)
     logo = picture(rid_logo, 9101, int(logo_h * LOGO_RATIO), logo_h, "Landslide Logic")
-    left = para(logo + run("  Landslide Logic", font=SERIF, size=20, bold=True, color=INK, track=-8), line=240)
-    right = para(run(c.get("doc_id", ""), size=9, color=MUTED), jc="right", line=240)
-    top = table(row(cell(left, W - 3600, "center") + cell(right, 3600, "center")), [W - 3600, 3600])
+    top = para(logo + run("  Landslide Logic", font=SERIF, size=20, bold=True, color=INK, track=-10), line=240)
 
     # title block
-    rule = para(picture(rid_rule, 9102, int(0.75 * 914400), int(0.045 * 914400), "rule"), before=1500, after=260)
+    rule = para(picture(rid_rule, 9102, int(0.75 * 914400), int(0.045 * 914400), "rule"), before=2000, after=260)
     eyebrow = para(run(c.get("eyebrow", ""), size=10.5, bold=True, caps=True, color=ORANGE_DARK, track=30), after=220) if c.get("eyebrow") else ""
     title, accent = c.get("title", ""), c.get("title_accent", "")
     if accent and accent in title:
         a, b = title.split(accent, 1)
-        tr = (run(a, font=SERIF, size=46, bold=True, color=INK, track=-20) if a else "") + \
-             run(accent, font=SERIF, size=46, bold=True, color=ORANGE, track=-20) + \
-             (run(b, font=SERIF, size=46, bold=True, color=INK, track=-20) if b else "")
+        tr = (run(a, font=SERIF, size=46, bold=True, color=INK, track=-23) if a else "") + \
+             run(accent, font=SERIF, size=46, bold=True, color=ORANGE, track=-23) + \
+             (run(b, font=SERIF, size=46, bold=True, color=INK, track=-23) if b else "")
     else:
-        tr = run(title, font=SERIF, size=46, bold=True, color=INK, track=-20)
+        tr = run(title, font=SERIF, size=46, bold=True, color=INK, track=-23)
     title_p = para(tr, after=300, line=216)
     summary = para(run(c.get("summary", ""), size=12.5, color=BODY), after=0, line=372,
                    ind='<w:ind w:right="1700"/>') if c.get("summary") else ""
@@ -797,7 +795,7 @@ def brand(src, dst, cover_cfg, use_cover, drop_headings=()):
         return r.replace("</Relationships>", '<Relationship Id="%s" Type="%s%s" Target="%s"/></Relationships>' % (rid, RT, typ, target)), rid
 
     rels, rid_logo = add_rel(rels, "image", "media/ll-logo.png")
-    rels, rid_orange = add_rel(rels, "image", "media/ll-orange.png")
+    rels, rid_orange = add_rel(rels, "image", "media/ll-orange.png")  # the short orange rule on the cover
 
     # header/footer parts
     def part_rels(entries):
@@ -821,10 +819,17 @@ def brand(src, dst, cover_cfg, use_cover, drop_headings=()):
     rels, rid_f1 = add_rel(rels, "footer", "ll-footer1.xml")
     first_refs = ""
     if use_cover:
-        bar = picture("rIdO", 9202, PAGE_W * EMU_PER_TWIP, int(0.11 * 914400), "bar", anchor=(0, 0))
-        files["word/ll-header2.xml"] = hdr_ftr("header", "<w:p><w:pPr><w:pStyle w:val=\"Header\"/></w:pPr>%s</w:p>" % bar).encode()
-        files["word/_rels/ll-header2.xml.rels"] = part_rels([("rIdO", RT, "media/ll-orange.png")]).encode()
-        files["word/ll-footer2.xml"] = hdr_ftr("footer", tabbed(run(conf, size=8.5, color=MUTED), run(contact, size=8.5, color=MUTED), "Footer", "top")).encode()
+        files["word/media/ll-ground.png"] = (ASSETS / "ground.png").read_bytes()
+        files["word/media/ll-cover-art.png"] = (ASSETS / "cover-art.png").read_bytes()
+        pw, ph = PAGE_W * EMU_PER_TWIP, PAGE_H * EMU_PER_TWIP
+        art_w = int(4.0 * 914400)
+        art_h = int(art_w * 288 / 480)
+        ground = picture("rIdG", 9202, pw, ph, "ground", anchor=(0, 0), z=1)
+        art = picture("rIdA", 9203, art_w, art_h, "cover art", anchor=(pw - art_w, 0), z=3, behind=False)
+        files["word/ll-header2.xml"] = hdr_ftr("header", "<w:p><w:pPr><w:pStyle w:val=\"Header\"/></w:pPr>%s%s</w:p>" % (ground, art)).encode()
+        files["word/_rels/ll-header2.xml.rels"] = part_rels([("rIdG", RT, "media/ll-ground.png"), ("rIdA", RT, "media/ll-cover-art.png")]).encode()
+        right = cover["doc_id"] + " · landslidelogic.com" if cover.get("doc_id") else contact
+        files["word/ll-footer2.xml"] = hdr_ftr("footer", tabbed(run(conf, size=8.5, color=MUTED), run(right, size=8.5, color=MUTED), "Footer", "top")).encode()
         overrides += [("/word/ll-header2.xml", hdr_type), ("/word/ll-footer2.xml", ftr_type)]
         rels, rid_h2 = add_rel(rels, "header", "ll-header2.xml")
         rels, rid_f2 = add_rel(rels, "footer", "ll-footer2.xml")

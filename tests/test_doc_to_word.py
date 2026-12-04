@@ -143,6 +143,7 @@ def main():
         "caption under the image": 'w:val="Caption"' in doc,
         "wide image shrunk to the text width": 'cx="9144000"' not in doc.split("Weekly")[-1],
         "logo embedded": "word/media/ll-logo.png" in z.namelist(),
+        "no block art on the cover": not any("cover-art" in n for n in z.namelist()),
         "signature block not bolded like a label table": "<w:b/>" not in doc.split("Name: ______________")[0].rsplit("<w:tr", 1)[-1],
         "pdf": (out["pdf"] and Path(out["pdf"]).stat().st_size > 10000) if pdf else True,
     }

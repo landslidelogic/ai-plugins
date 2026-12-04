@@ -859,14 +859,10 @@ def brand(src, dst, cover_cfg, use_cover, drop_headings=()):
     first_refs = ""
     if use_cover:
         files["word/media/ll-ground.png"] = (ASSETS / "ground.png").read_bytes()
-        files["word/media/ll-cover-art.png"] = (ASSETS / "cover-art.png").read_bytes()
         pw, ph = PAGE_W * EMU_PER_TWIP, PAGE_H * EMU_PER_TWIP
-        art_w = int(4.0 * 914400)
-        art_h = int(art_w * 288 / 480)
         ground = picture("rIdG", 9202, pw, ph, "ground", anchor=(0, 0), z=1)
-        art = picture("rIdA", 9203, art_w, art_h, "cover art", anchor=(pw - art_w, 0), z=3, behind=False)
-        files["word/ll-header2.xml"] = hdr_ftr("header", "<w:p><w:pPr><w:pStyle w:val=\"Header\"/></w:pPr>%s%s</w:p>" % (ground, art)).encode()
-        files["word/_rels/ll-header2.xml.rels"] = part_rels([("rIdG", RT, "media/ll-ground.png"), ("rIdA", RT, "media/ll-cover-art.png")]).encode()
+        files["word/ll-header2.xml"] = hdr_ftr("header", "<w:p><w:pPr><w:pStyle w:val=\"Header\"/></w:pPr>%s</w:p>" % ground).encode()
+        files["word/_rels/ll-header2.xml.rels"] = part_rels([("rIdG", RT, "media/ll-ground.png")]).encode()
         right = cover["doc_id"] + " · landslidelogic.com" if cover.get("doc_id") else contact
         files["word/ll-footer2.xml"] = hdr_ftr("footer", tabbed(run(conf, size=8.5, color=MUTED), run(right, size=8.5, color=MUTED), "Footer", "top")).encode()
         overrides += [("/word/ll-header2.xml", hdr_type), ("/word/ll-footer2.xml", ftr_type)]

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ll-crm": {
+      "type": "http",
+      "url": "https://crm.landslidelogic.com/mcp"
+    }
+  }
+}

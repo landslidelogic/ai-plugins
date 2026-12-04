@@ -1,0 +1,16 @@
+{
+  "name": "landslide-logic",
+  "description": "Landslide Logic's Claude plugins.",
+  "owner": {
+    "name": "Landslide Logic",
+    "url": "https://landslidelogic.com"
+  },
+  "plugins": [
+    {
+      "name": "landslide",
+      "source": "./plugins/landslide",
+      "description": "Landslide Logic in Claude: the LL CRM connector with house workflows (invoicing, call logs and prep, timesheets, week-ahead and month-end reviews) and branded Word and PDF exports of Claude Docs.",
+      "category": "productivity"
+    }
+  ]
+}

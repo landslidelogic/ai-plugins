@@ -1,0 +1,71 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate the marketplace and plugin
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin validate --strict .
+          claude plugin validate --strict plugins/landslide
+
+      - name: No tag-like text in skill frontmatter (claude.ai rejects the plugin)
+        run: |
+          python3 - <<'EOF'
+          import pathlib, re, sys
+          bad = []
+          for f in pathlib.Path("plugins").glob("*/skills/*/SKILL.md"):
+              front = f.read_text().split("---")[1]
+              if re.search(r"<[^>]+>", front):
+                  bad.append(str(f))
+              name = re.search(r"^name:\s*(\S+)", front, re.M)
+              if not name or name.group(1) != f.parent.name:
+                  bad.append(f"{f}: name must match its folder")
+          if bad:
+              sys.exit("Fix skill frontmatter: " + ", ".join(bad))
+          EOF
+
+      - name: Plugin version bumped when the plugin changes
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="${{ github.event.pull_request.base.sha }}"
+          else
+            base="${{ github.event.before }}"
+          fi
+          if [ -z "$base" ] || ! git cat-file -e "$base" 2>/dev/null || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+            echo "No earlier commit to compare with."; exit 0
+          fi
+          for dir in plugins/*/; do
+            manifest="${dir}.claude-plugin/plugin.json"
+            if git diff --quiet "$base" HEAD -- "$dir"; then continue; fi
+            old=$(git show "$base:$manifest" 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin)['version'])" 2>/dev/null || echo "")
+            new=$(python3 -c "import json; print(json.load(open('$manifest'))['version'])")
+            if [ -n "$old" ] && [ "$old" = "$new" ]; then
+              echo "::error file=$manifest::$dir changed but version is still $new. Bump it so installs update."
+              exit 1
+            fi
+            echo "$dir: $old -> $new"
+          done
+
+  doc-to-word:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LibreOffice (for the PDF)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libreoffice-writer
+      - name: Build a branded test document
+        run: python3 tests/test_doc_to_word.py

@@ -76,6 +76,9 @@ def make_fixture(path):
         li("Confirm the bank feed owner."),
         p("Notes", "Heading3"),
         p("Should not appear."),
+        p("Signatures", "Heading2"),
+        tbl([["Northwind Traders", "Landslide Logic, LLC"], ["Signature: ______________", "Signature: ______________"],
+             ["Name: ______________", "Name: Jordan Lee"]], [4680, 4680]),
     ])
     doc = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document %s><w:body>%s'
            '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>'
@@ -140,6 +143,7 @@ def main():
         "caption under the image": 'w:val="Caption"' in doc,
         "wide image shrunk to the text width": 'cx="9144000"' not in doc.split("Weekly")[-1],
         "logo embedded": "word/media/ll-logo.png" in z.namelist(),
+        "signature block not bolded like a label table": "<w:b/>" not in doc.split("Name: ______________")[0].rsplit("<w:tr", 1)[-1],
         "pdf": (out["pdf"] and Path(out["pdf"]).stat().st_size > 10000) if pdf else True,
     }
     # Claude Design pages in front of the document, in one PDF

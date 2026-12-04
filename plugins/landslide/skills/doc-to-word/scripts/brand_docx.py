@@ -409,7 +409,10 @@ def brand_table(tbl):
                 if t and not re.match(r"^(total|subtotal)\b", t, re.I):
                     vals.append(t)
         numeric.append(bool(vals) and all(NUM.match(v) for v in vals))
-    keyval = ncol == 2 and not numeric[1]
+    # a two-column label/value table gets its labels bolded; a form such as a signature block
+    # (blank lines to fill in) has two equal columns and is left even
+    form = any(re.search(r"_{4,}", text_of(r)) for r in body_rows)
+    keyval = ncol == 2 and not numeric[1] and not form
 
     tblpr = ('<w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="%d" w:type="dxa"/>'
              '<w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="%s"/><w:left w:val="nil"/>'

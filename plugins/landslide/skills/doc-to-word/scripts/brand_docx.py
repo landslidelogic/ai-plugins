@@ -6,6 +6,10 @@ Standard library only, so it runs anywhere Python 3.8+ does.
 
     python3 brand_docx.py INPUT.docx [--cover cover.json] [--no-cover]
                           [--out-dir DIR] [--name NAME] [--no-pdf] [--install-fonts]
+                          [--front-pdf PAGES.pdf] [--back-pdf PAGES.pdf] [--package-name NAME]
+
+--front-pdf / --back-pdf also write a combined PDF (for example Claude Design proposal pages
+followed by the branded SOW); the document's own PDF is kept as well.
 
 Prints a JSON summary (output paths and warnings) as the last line of output.
 See ../SKILL.md for the cover.json fields.
@@ -672,6 +676,38 @@ def to_pdf(docx, out_dir):
     return pdf
 
 
+def merge_pdfs(parts, out):
+    """Join PDFs in order with whatever tool is at hand: pdfunite, qpdf, pypdf or Ghostscript."""
+    parts = [str(p) for p in parts]
+    if shutil.which("pdfunite"):
+        res = subprocess.run(["pdfunite", *parts, str(out)], capture_output=True, text=True)
+        if res.returncode == 0:
+            return Path(out)
+    if shutil.which("qpdf"):
+        res = subprocess.run(["qpdf", "--empty", "--pages", *parts, "--", str(out)], capture_output=True, text=True)
+        if res.returncode in (0, 3):
+            return Path(out)
+    try:
+        from pypdf import PdfWriter
+        w = PdfWriter()
+        for p in parts:
+            w.append(p)
+        with open(out, "wb") as f:
+            w.write(f)
+        return Path(out)
+    except ImportError:
+        pass
+    gs = shutil.which("gs") or shutil.which("gswin64c")
+    if gs:
+        res = subprocess.run([gs, "-q", "-dNOPAUSE", "-dBATCH", "-sDEVICE=pdfwrite", "-sOutputFile=" + str(out), *parts],
+                             capture_output=True, text=True)
+        if res.returncode == 0:
+            return Path(out)
+    warnings.append("No PDF joining tool found (pdfunite, qpdf, pypdf or Ghostscript), so the added pages weren't "
+                    "joined. `pip install pypdf` and run again, or join the PDFs by hand.")
+    return None
+
+
 # ---- main --------------------------------------------------------------------------------
 
 def brand(src, dst, cover_cfg, use_cover, drop_headings=()):
@@ -892,6 +928,11 @@ def main():
     ap.add_argument("--drop-heading", action="append", default=[], metavar="TEXT",
                     help="leave out the section under a heading starting with TEXT (repeatable), e.g. internal notes")
     ap.add_argument("--install-fonts", action="store_true", help="copy the brand fonts into the user's font folder first")
+    ap.add_argument("--front-pdf", action="append", default=[], metavar="PDF",
+                    help="pages to put before the document in a combined PDF, e.g. proposal pages from Claude Design (repeatable)")
+    ap.add_argument("--back-pdf", action="append", default=[], metavar="PDF",
+                    help="pages to put after the document in the combined PDF (repeatable)")
+    ap.add_argument("--package-name", default=None, help="combined PDF name without extension (default: NAME - package)")
     a = ap.parse_args()
 
     src = Path(a.input)
@@ -910,11 +951,23 @@ def main():
     pdf = None
     if not a.no_pdf:
         pdf = to_pdf(dst, out_dir)
+    package = None
+    if a.front_pdf or a.back_pdf:
+        extra = [Path(p) for p in a.front_pdf + a.back_pdf]
+        missing = [str(p) for p in extra if not p.is_file()]
+        if missing:
+            warnings.append("Not found, so no combined PDF: " + ", ".join(missing))
+        elif not pdf:
+            warnings.append("No PDF of the document, so the added pages weren't combined with it.")
+        else:
+            pname = re.sub(r'[\\/:*?"<>|]+', "-", a.package_name or name + " - package").strip()
+            package = merge_pdfs([Path(p) for p in a.front_pdf] + [pdf] + [Path(p) for p in a.back_pdf],
+                                 out_dir / (pname + ".pdf"))
     if not fonts_installed():
         warnings.append("Crimson Pro and Public Sans aren't installed on this machine. The PDF has them built in, "
                         "but Word will show substitutes until they're installed (--install-fonts, or the .ttf files in assets/fonts).")
-    print(json.dumps({"docx": str(dst), "pdf": str(pdf) if pdf else None, "cover": cover if not a.no_cover else None,
-                      "dropped_sections": dropped,
+    print(json.dumps({"docx": str(dst), "pdf": str(pdf) if pdf else None, "package": str(package) if package else None,
+                      "cover": cover if not a.no_cover else None, "dropped_sections": dropped,
                       "warnings": warnings}, ensure_ascii=False))
 
 

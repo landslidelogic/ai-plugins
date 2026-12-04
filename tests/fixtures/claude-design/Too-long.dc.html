@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Too-long</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/landslide-logic/components/bundle.css">
+<script src="ds/landslide-logic/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0;background:#f5f5f0}</style>
+</helmet>
+<div style="width: 816px; height: 1056px; box-sizing: border-box; padding: 40px 64px; background: #f5f5f0; font-family: 'Public Sans', sans-serif">
+  <div style="display:flex;align-items:center;gap:10px"><x-import component-from-global-scope="LL.LogoMark" size="{{logoSize}}"></x-import><b>Landslide Logic</b></div>
+  <div style="height:1200px;background:#ea580c">This block is taller than the page.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":816,"height":1056}}'>
+class Component extends DCLogic {
+  renderVals() { return { logoSize: 22, note: "Made-up content for tests." }; }
+}
+</script>
+</body>
+</html>

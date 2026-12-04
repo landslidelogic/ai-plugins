@@ -42,7 +42,7 @@ Plugins you turn on in Claude also load in Claude Code, so one install covers bo
 | `month-end`   | What to bill, what's overdue, drafts waiting                                          |
 | `log-my-week` | Fill timesheet gaps from your client meetings                                         |
 | `week-ahead`  | Monday brief: meetings with prep, to-dos, pipeline, money                             |
-| `doc-to-word` | "Make this SOW a branded Word doc and PDF": cover page, brand styles, header, footer  |
+| `doc-to-word` | "Make this SOW a branded Word doc and PDF": cover page, brand styles, header, footer, and Claude Design proposal pages in front |
 
 The CRM skills need an LL CRM account. `doc-to-word` works without one.
 

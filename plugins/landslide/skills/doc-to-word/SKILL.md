@@ -1,6 +1,6 @@
 ---
 name: doc-to-word
-description: Turn a Claude Doc (or any Word file) into a Landslide Logic branded Word file and PDF with a cover page, ready to send to a client. Use for "make this SOW a Word doc", "export the proposal to PDF with our branding", "brand this docx", or before sending a statement of work, proposal or report.
+description: Turn a Claude Doc (or any Word file) into a Landslide Logic branded Word file and PDF with a cover page, ready to send to a client, optionally with Claude Design proposal pages in front in one PDF. Use for "make this SOW a Word doc", "export the proposal to PDF with our branding", "brand this docx", or before sending a statement of work, proposal or report.
 ---
 
 # Claude Doc to branded Word and PDF
@@ -75,18 +75,44 @@ Tell the person in one short list what the cover will say and what you'll leave 
 on (they can correct it after). On a schedule with nobody to ask, go on with what the document
 says.
 
-## 3. Build
+## 3. Proposal pages from Claude Design (if there are any)
+
+When the document goes out with designed pages, such as a proposal summary made in Claude
+Design, the PDF can carry them in front of the document (or behind it). Ask if it isn't clear
+whether there are any. Get them as a PDF, first that fits:
+
+- **The person exports them** (exact, works everywhere): in Claude Design, **Export ›
+  All artboards** as .pdf, then attach the file. Ask for this in claude.ai.
+- **Claude Code with the Claude Artifacts connector**: save the design's `project/` files
+  (`read_file` with `paths`: every `.dc.html` artboard, `canvas.json` and the files under
+  `ds/`), then render them with a local Chrome, Edge, Brave or Chromium:
+
+  ```bash
+  python3 scripts/design_pages.py "<saved project folder>" --out "<work folder>/design-pages.pdf"
+  ```
+
+  It follows the canvas order (or the `.dc.html` files you list, in that order). A warning that
+  an artboard "runs past the bottom" means the PDF cuts off its end: tell the person, and fix
+  it in the design (tighten the text) only if they agree, then render again.
+
+Look at the pages before using them (`pdftoppm -r 50 -png design-pages.pdf p`).
+
+## 4. Build
 
 ```bash
 python3 scripts/brand_docx.py "<in.docx>" --cover cover.json --out-dir "<out folder>" \
-  --name "<Client> - <Short title>" [--drop-heading "Open items"]
+  --name "<Client> - <Short title>" [--drop-heading "Open items"] \
+  [--front-pdf design-pages.pdf --package-name "<Client> - <Short title> proposal and SOW"]
 ```
+
+- `--front-pdf` / `--back-pdf` (repeatable) add a combined PDF: those pages, then the branded
+  document. The document's own PDF is still written. The Word file is the document alone.
 
 - **Out folder**: in claude.ai, `/mnt/user-data/outputs` if it exists (files there are offered
   as downloads), otherwise the folder your environment uses for files the person downloads.
   In Claude Code, the folder the person names, or the input's folder. Never overwrite an
   existing file there without asking; pick another name.
-- The last line printed is JSON: `docx`, `pdf`, `cover`, `dropped_sections`, `warnings`.
+- The last line printed is JSON: `docx`, `pdf`, `package`, `cover`, `dropped_sections`, `warnings`.
 - **No PDF** (no LibreOffice): give the Word file and tell the person to use
   File › Save as PDF in Word. In claude.ai you may install LibreOffice first if the
   environment allows package installs.
@@ -100,12 +126,12 @@ with the logo and title, a footer with "Confidential · Prepared for ..." and pa
 a cover page. It removes the first heading (now on the cover), the date and @author line under
 it, @ signs on names, and links to claude.ai. It doesn't change any other words.
 
-## 4. Check and hand over
+## 5. Check and hand over
 
 - If you can render pages (`pdftoppm -r 60 -png -f 1 -l 3 file.pdf page`), look at the cover
   and a page with a table: nothing cut off, the cover fits on one page.
-- Give the person both files (claude.ai shows files in the outputs folder as downloads; in
-  Claude Code give the paths), what the cover says, any sections you left out, and the
+- Give the person the files (the Word file, the PDF, and the combined PDF if there is one;
+  claude.ai shows files in the outputs folder as downloads; in Claude Code give the paths), what the cover says, any sections you left out, and the
   script's warnings.
 - They can edit the Word file and save it as PDF again; for content changes, change the
   Claude Doc and run this again so the two stay the same.

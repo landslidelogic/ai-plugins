@@ -46,6 +46,15 @@ def image():
             '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>')
 
 
+def pages(pdf):
+    """Page count: pdfinfo when installed, else count uncompressed page objects."""
+    import re
+    if shutil.which("pdfinfo"):
+        info = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True).stdout
+        return int(re.search(r"Pages:\s+(\d+)", info).group(1))
+    return len(re.findall(rb"/Type\s*/Page(?![s\w])", Path(pdf).read_bytes()))
+
+
 def make_fixture(path):
     body = "".join([
         p("Statement of Work: Northwind Cash Flow Forecast", "Heading1"),
@@ -133,6 +142,31 @@ def main():
         "logo embedded": "word/media/ll-logo.png" in z.namelist(),
         "pdf": (out["pdf"] and Path(out["pdf"]).stat().st_size > 10000) if pdf else True,
     }
+    # Claude Design pages in front of the document, in one PDF
+    if pdf:
+        sys.path.insert(0, str(SKILL / "scripts"))
+        from design_pages import find_browser
+        front = None
+        if find_browser():
+            res = subprocess.run([sys.executable, str(SKILL / "scripts/design_pages.py"), str(Path(__file__).parent / "fixtures/claude-design"),
+                                  "--out", str(work / "design.pdf")], capture_output=True, text=True)
+            assert res.returncode == 0, res.stderr
+            d = json.loads(res.stdout.strip().splitlines()[-1])
+            over = {p["file"]: p["overflow_px"] for p in d["pages"]}
+            checks["design pages rendered"] = pages(work / "design.pdf") == 2
+            checks["design page overflow caught"] = over.get("Summary.dc.html") == 0 and (over.get("Too-long.dc.html") or 0) > 100
+            front = work / "design.pdf"
+        else:
+            print("no Chrome/Edge/Chromium: design page rendering not tested")
+            front = Path(out["pdf"])
+        res = subprocess.run(cmd + ["--front-pdf", str(front), "--package-name", "Northwind - package"], capture_output=True, text=True)
+        assert res.returncode == 0, res.stderr
+        pk = json.loads(res.stdout.strip().splitlines()[-1])["package"]
+        if pk:
+            checks["combined PDF has the front pages first"] = pages(pk) == pages(front) + pages(out["pdf"])
+        else:
+            print("no PDF joining tool: combined PDF not tested")
+
     failed = [k for k, ok in checks.items() if not ok]
     for k, ok in checks.items():
         print(("ok    " if ok else "FAIL  ") + k)
